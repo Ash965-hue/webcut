@@ -141,7 +141,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl+A', 'Select all'], ['Ctrl+L', 'Link / unlink'], ['V / C / Y', 'Select / razor / slip tool'], ['N', 'Toggle snapping'],
   ['I / O', 'Mark in / out'], ['Alt+X', 'Clear in/out'], ['M', 'Add marker'], [', / .', 'Nudge clip left / right 1 frame'],
   ['+ / −', 'Zoom timeline'], ['\\', 'Zoom to fit'], ['Ctrl+Scroll', 'Zoom timeline at cursor'], ['Ctrl+I', 'Import media'],
-  ['Ctrl+E', 'Export'], ['Ctrl+S', 'Save project file'], ['F', 'Fullscreen preview'], ['?', 'Show shortcuts'],
+  ['Ctrl+E', 'Export'], ['Ctrl+S', 'Save project file'], ['F', 'Fullscreen preview'], ['?', 'Show shortcuts'], ['Ctrl+/', 'Command bar (type edits in plain language)'],
 ];
 
 export function ShortcutsDialog() {

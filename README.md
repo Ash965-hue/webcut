@@ -50,6 +50,15 @@ editing; export depends on the browser's WebCodecs encoders.
 - Record voiceover, webcam or screen straight into the timeline
 - Export the mix as WAV
 
+### Command editing (type what you want)
+The command bar at the top (<kbd>Ctrl+/</kbd>) edits the project from plain-language instructions, like chatting with Claude:
+
+> *"Cut out every pause longer than half a second, add a title 'Day One' at the start and make it look cinematic"*
+
+- **Claude mode:** paste an Anthropic API key in the command settings (⚙). Claude reads a summary of your timeline (clip names, timings and settings; never the media) and edits it through about 30 editing tools: split, trim, move, delete ranges, keyframes, effects, looks, transitions, text, speed, tracks, project format, silence removal, scene detection, captions, loudness, export, and more. Follow-ups such as *"make it bigger"* work because the conversation is kept until you press **New chat**. Server-side model fallbacks are enabled. The key is stored only in your browser and sent only to `api.anthropic.com`; usage is billed to your Anthropic account.
+- **Offline mode:** without a key, a built-in parser handles common commands. Examples: `split at 5s`, `split every 3s`, `delete 0:10 to 0:15`, `trim to 30s`, `add title "Hello" at 2s for 3s`, `lower third "Jane Doe"`, `black and white`, `cinematic look`, `blur`, `slow motion`, `speed up 2x`, `reverse`, `fade in and out`, `crossfade transition between all clips`, `ken burns`, `volume 50%`, `mute`, `remove silences`, `add captions`, `detect scenes`, `remove background`, `make it vertical`, `go to 1:30`, `export mp4 at 720p`. Chain commands with `;` or `then`.
+- Every command applies immediately, and one <kbd>Ctrl+Z</kbd> undoes the whole command.
+
 ### AI tools (run locally, nothing uploaded)
 - **Auto captions:** Whisper (tiny, base, small, or English-only variants) through Transformers.js. It uses WebGPU when the browser has a GPU adapter and WebAssembly otherwise. Can also translate speech to English.
 - **Background removal:** MediaPipe selfie segmentation, applied live in preview and in export
@@ -70,7 +79,7 @@ src/
   model/      types, immutable project store with undo/redo, editing operations, property and keyframe system
   engine/     WebGL2 compositor and shaders, text renderer, playback clock, Web Audio mixer, WebCodecs exporter, LUTs
   media/      import, probing, thumbnails, waveform peaks, audio decoding
-  ai/         silence/scene/loudness/beat analysis, Whisper worker, MediaPipe segmentation
+  ai/         command editing (Claude tool loop + offline parser), silence/scene/loudness/beat analysis, Whisper worker, MediaPipe segmentation
   storage/    IndexedDB autosave and .webcut bundles
   ui/         timeline, viewer, inspector, panels, dialogs
 ```
@@ -84,4 +93,4 @@ For scripting and debugging, `window.webcut` exposes the stores (`project`, `tim
 ## Keyboard shortcuts
 
 Press <kbd>?</kbd> in the app for the full list. The most common: <kbd>Space</kbd> play/pause, <kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> shuttle,
-<kbd>S</kbd> split, <kbd>Shift+Del</kbd> ripple delete, <kbd>V</kbd>/<kbd>C</kbd>/<kbd>Y</kbd> tools, <kbd>I</kbd>/<kbd>O</kbd> in/out, <kbd>M</kbd> marker, <kbd>Ctrl+E</kbd> export.
+<kbd>S</kbd> split, <kbd>Shift+Del</kbd> ripple delete, <kbd>V</kbd>/<kbd>C</kbd>/<kbd>Y</kbd> tools, <kbd>I</kbd>/<kbd>O</kbd> in/out, <kbd>M</kbd> marker, <kbd>Ctrl+E</kbd> export, <kbd>Ctrl+/</kbd> command bar.

@@ -38,19 +38,43 @@ export async function saveProject(p: Project) {
 }
 
 let saveTimer = 0;
+let firstPending = 0;
+const PENDING = 'webcut.pendingProject';
 export function startAutosave() {
+  const save = () => {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    firstPending = 0;
+    saveProject(project.get())
+      .then(() => localStorage.removeItem(PENDING))
+      .catch((e) => console.warn('Autosave failed', e));
+  };
   project.subscribe(() => {
     clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      saveProject(project.get()).catch((e) => console.warn('Autosave failed', e));
-    }, 800);
+    const now = Date.now();
+    if (!firstPending) firstPending = now;
+    // debounce 800 ms, but never postpone a save for more than 3 s during continuous editing
+    saveTimer = window.setTimeout(save, now - firstPending > 3000 ? 0 : 800);
   });
+  // IndexedDB writes can be cut off when the tab closes; keep a synchronous copy as a fallback
+  const flush = () => {
+    if (!saveTimer) return;
+    try { localStorage.setItem(PENDING, JSON.stringify(project.get())); } catch { /* quota */ }
+    save();
+  };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 }
 
 /** Restore the last session from IndexedDB. */
 export async function restore(): Promise<boolean> {
   try {
-    const p = await tx<Project | undefined>('projects', 'readonly', (s) => s.get('current'));
+    let p = await tx<Project | undefined>('projects', 'readonly', (s) => s.get('current'));
+    const pending = localStorage.getItem(PENDING);
+    if (pending) {
+      try { p = JSON.parse(pending); } catch { /* ignore */ }
+      localStorage.removeItem(PENDING);
+    }
     if (!p || p.version !== 1) return false;
     await hydrateMedia(p, async (id) => getMediaBlob(id));
     project.load(p);

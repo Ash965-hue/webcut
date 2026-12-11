@@ -112,6 +112,18 @@ class ProjectStore extends Emitter<Project> {
     this.set(p);
   }
 
+  /** Mark the history position; later `squash(mark)` merges everything since into one undo step. */
+  mark() {
+    return { len: this.undoStack.length, state: this.state };
+  }
+  squash(m: { len: number; state: Project }) {
+    if (this.state === m.state) return;
+    this.undoStack.length = Math.min(this.undoStack.length, m.len);
+    this.undoStack.push(m.state);
+    this.redoStack = [];
+    this.set(this.state);
+  }
+
   undo() {
     const p = this.undoStack.pop();
     if (!p) return;

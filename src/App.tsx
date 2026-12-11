@@ -10,6 +10,7 @@ import { LeftPanel } from './ui/LeftPanel';
 import { ExportDialog, ShortcutsDialog, BusyToast } from './ui/Dialogs';
 import { ContextMenuHost } from './ui/ContextMenu';
 import { Icon } from './ui/Icon';
+import { CommandBar } from './ui/CommandBar';
 import { parseCube } from './engine/lut';
 
 function useHistoryState() {
@@ -32,6 +33,8 @@ function TopBar() {
       <div className="sep" />
       <button className="btn icon ghost" disabled={!canUndo} onClick={() => project.undo()} title="Undo (Ctrl+Z)"><Icon n="undo" /></button>
       <button className="btn icon ghost" disabled={!canRedo} onClick={() => project.redo()} title="Redo (Ctrl+Shift+Z)"><Icon n="redo" /></button>
+      <div className="spacer" />
+      <CommandBar />
       <div className="spacer" />
       <span className="small muted">Autosaved locally</span>
       <button className="btn icon ghost" onClick={() => ui.patch({ shortcutsOpen: true })} title="Keyboard shortcuts (?)"><Icon n="keyboard" /></button>
