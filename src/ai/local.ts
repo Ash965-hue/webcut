@@ -191,6 +191,22 @@ async function askModel(command: string) {
   throw new Error("The in-browser AI couldn't complete this command. Try simpler steps, or choose a larger model in ⚙.");
 }
 
+const GPU_LOST = /device was lost|disposed|instance dropped|external instance|mapasync|out of memory|gpudevice/i;
+
+/** Forget a crashed engine so the next command reloads it, and explain the crash in plain words. */
+async function recover(err: any): Promise<never> {
+  const msg = String(err?.message || err);
+  if (GPU_LOST.test(msg)) {
+    const e = engine;
+    engine = null;
+    loading = null;
+    local.set({ status: 'idle', progress: 0, text: '' });
+    e?.unload().catch(() => {});
+    throw new Error('The graphics chip ran out of memory or was reset, so the in-browser AI stopped. Close other heavy tabs and try again, or choose the "Fast" model in ⚙.');
+  }
+  throw err;
+}
+
 export async function runLocal(text: string) {
   const parts = splitParts(text);
   for (let i = 0; i < parts.length; i++) {
@@ -199,7 +215,7 @@ export async function runLocal(text: string) {
       await offlineOne(parts[i]);
     } catch (e) {
       if (!(e instanceof NotUnderstood)) throw e;
-      await askModel(parts.slice(i).join('; '));
+      await askModel(parts.slice(i).join('; ')).catch(recover);
       return;
     }
   }
