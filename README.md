@@ -3,6 +3,8 @@
 WebCut is a multi-track, non-linear video editor built with React, TypeScript, WebGL2, Web Audio and WebCodecs.
 It runs entirely on your machine: media never leaves the browser, and the AI tools run locally too.
 
+**Try it:** https://ash965-hue.github.io/webcut/ (deployed automatically from `main` by GitHub Actions)
+
 ```bash
 npm install
 npm run dev        # http://localhost:5173
