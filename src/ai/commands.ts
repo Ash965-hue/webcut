@@ -10,13 +10,13 @@ import { project, time, ui, toast } from '../model/store';
 import { player } from '../engine/player';
 import { clipEnd, projectDuration, displayTracks } from '../model/ops';
 import { LOOKS } from '../model/props';
-import { TOOLS, runTool, stateSummary } from './tools';
+import { TOOLS, runTool, stateSummary, isImage, IMAGE } from './tools';
 
 export const MODEL = 'claude-opus-5-5';
 const KEY = 'webcut.anthropicKey';
 const MODE = 'webcut.aiMode';
 
-export type Mode = 'claude' | 'offline';
+export type Mode = 'claude' | 'desktop' | 'local' | 'offline';
 export const getKey = () => localStorage.getItem(KEY) || '';
 export const setKey = (k: string) => (k ? localStorage.setItem(KEY, k.trim()) : localStorage.removeItem(KEY));
 export const getMode = (): Mode => (localStorage.getItem(MODE) as Mode) || (getKey() ? 'claude' : 'offline');
@@ -119,7 +119,15 @@ async function runClaude(text: string) {
       const input = (call.input ?? {}) as Record<string, any>;
       try {
         const out = await runTool(call.name, input);
-        results.push({ type: 'tool_result', tool_use_id: call.id, content: JSON.stringify(out ?? { ok: true }) });
+        if (isImage(out))
+          results.push({
+            type: 'tool_result', tool_use_id: call.id,
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: out.mediaType, data: out[IMAGE] } },
+              { type: 'text', text: `Frame at ${out.time}s (${out.width}x${out.height})` },
+            ],
+          });
+        else results.push({ type: 'tool_result', tool_use_id: call.id, content: JSON.stringify(out ?? { ok: true }) });
         if (call.name !== 'get_project_state') chat.push({ kind: 'step', text: describe(call.name, input), ok: true });
       } catch (e: any) {
         results.push({ type: 'tool_result', tool_use_id: call.id, content: String(e?.message || e), is_error: true });
@@ -156,7 +164,9 @@ export async function runCommand(text: string, mode: Mode = getMode()) {
   const mark = project.mark();
   try {
     if (mode === 'claude') await runClaude(text);
-    else await runOffline(text);
+    else if (mode === 'local') await (await import('./local')).runLocal(text);
+    else if (mode === 'desktop') await runOffline(text, 'For anything else, type the command in Claude Desktop: it edits this project directly.');
+    else await runOffline(text, 'Choose Claude Desktop or In-browser AI in ⚙ to use any command.');
   } catch (e: any) {
     chat.push({ kind: 'error', text: mode === 'claude' ? explainError(e) : String(e?.message || e) });
   } finally {
@@ -250,9 +260,15 @@ async function exec(steps: Step[]) {
   }
 }
 
-async function runOffline(raw: string) {
-  const parts = raw.split(/\s*(?:;|\bthen\b|,?\s+and then\s+|\.\s+)\s*/i).filter(Boolean);
-  for (const part of parts) await offlineOne(part);
+async function runOffline(raw: string, hint = '') {
+  for (const part of splitParts(raw)) {
+    try {
+      await offlineOne(part);
+    } catch (e) {
+      if (e instanceof NotUnderstood && hint) throw new Error(e.message + ' ' + hint);
+      throw e;
+    }
+  }
 }
 
 async function offlineOne(raw: string) {
@@ -493,10 +509,16 @@ async function offlineOne(raw: string) {
     return done('Exported.');
   }
 
-  throw new Error(
-    `Offline mode didn't understand "${raw}". Try e.g. "split at 5s", "delete 0:10 to 0:15", "add title \"Hello\"", "black and white", "slow motion", "fade in and out", "remove silences", "add captions", "export mp4" — or add an Anthropic API key to use Claude for any command.`,
-  );
+  throw new NotUnderstood(raw);
 }
+
+export class NotUnderstood extends Error {
+  constructor(public command: string) {
+    super(`The built-in parser didn't understand "${command}". Try e.g. "split at 5s", "delete 0:10 to 0:15", "add title \"Hello\"", "black and white", "slow motion", "fade in and out", "remove silences", "add captions", "export mp4".`);
+  }
+}
+export const splitParts = (raw: string) => raw.split(/\s*(?:;|\bthen\b|,?\s+and then\s+|\.\s+)\s*/i).filter(Boolean);
+export { offlineOne };
 
 export const OFFLINE_EXAMPLES = [
   'split at 5s', 'delete 0:10 to 0:15', 'add title "My Trip" at 0s for 3s', 'black and white', 'slow motion', 'speed up 2x', 'fade in and out',

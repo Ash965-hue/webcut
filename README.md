@@ -53,13 +53,36 @@ editing; export depends on the browser's WebCodecs encoders.
 - Export the mix as WAV
 
 ### Command editing (type what you want)
-The command bar at the top (<kbd>Ctrl+/</kbd>) edits the project from plain-language instructions, like chatting with Claude:
+The command bar at the top (<kbd>Ctrl+/</kbd>) edits the project from plain-language instructions. Choose how commands are understood under ⚙:
 
-> *"Cut out every pause longer than half a second, add a title 'Day One' at the start and make it look cinematic"*
+| Mode | Needs | Understands |
+|---|---|---|
+| **Claude Desktop** | The Claude Desktop app (any Claude plan) and the WebCut helper | Anything: you chat in Claude Desktop and WebCut changes live. Claude can also look at frames to check its work. |
+| **In-browser AI** | Chrome or Edge with WebGPU; a one-time model download (1–4.5 GB) | Most everyday commands. Free, private, works offline. |
+| **API key** | An Anthropic API key (billed per use) | Anything, typed directly in WebCut |
+| **Basic** | Nothing | Common fixed phrases (see below), instantly |
 
-- **Claude mode:** paste an Anthropic API key in the command settings (⚙). Claude reads a summary of your timeline (clip names, timings and settings; never the media) and edits it through about 30 editing tools: split, trim, move, delete ranges, keyframes, effects, looks, transitions, text, speed, tracks, project format, silence removal, scene detection, captions, loudness, export, and more. Follow-ups such as *"make it bigger"* work because the conversation is kept until you press **New chat**. Server-side model fallbacks are enabled. The key is stored only in your browser and sent only to `api.anthropic.com`; usage is billed to your Anthropic account.
-- **Offline mode:** without a key, a built-in parser handles common commands. Examples: `split at 5s`, `split every 3s`, `delete 0:10 to 0:15`, `trim to 30s`, `add title "Hello" at 2s for 3s`, `lower third "Jane Doe"`, `black and white`, `cinematic look`, `blur`, `slow motion`, `speed up 2x`, `reverse`, `fade in and out`, `crossfade transition between all clips`, `ken burns`, `volume 50%`, `mute`, `remove silences`, `add captions`, `detect scenes`, `remove background`, `make it vertical`, `go to 1:30`, `export mp4 at 720p`. Chain commands with `;` or `then`.
-- Every command applies immediately, and one <kbd>Ctrl+Z</kbd> undoes the whole command.
+Every command applies immediately, and one <kbd>Ctrl+Z</kbd> undoes the whole command (in Claude Desktop mode, the whole reply).
+
+**Claude Desktop setup (one time)**
+1. Install [Claude Desktop](https://claude.ai/download) and sign in.
+2. In WebCut, open the command bar → ⚙ → **Claude Desktop**, and click **Download the WebCut helper** (`webcut-claude.mcpb`).
+3. Double-click the downloaded file, or drag it into Claude Desktop → **Settings → Extensions**, and click **Install**.
+4. Keep WebCut open. If the browser asks to let the site connect to apps on your device, click **Allow**. The dot in the command bar turns green.
+5. In Claude Desktop, type e.g. *"In WebCut, cut the first 3 seconds, add a title 'Day One' and make it look cinematic"*.
+
+The helper runs on your computer and only talks to WebCut on `127.0.0.1:47621`; it accepts connections from the published site and from `localhost` only (set `WEBCUT_ORIGINS` to allow another address).
+If extensions are not available, add it manually: unzip `webcut-claude.mcpb` (it is a zip file) to a folder, install [Node.js](https://nodejs.org), and add this to Claude Desktop → Settings → Developer → **Edit Config** (`claude_desktop_config.json`), then restart Claude Desktop:
+
+```json
+{ "mcpServers": { "webcut": { "command": "node", "args": ["C:\\path\\to\\webcut-claude\\server\\index.js"] } } }
+```
+
+**In-browser AI** runs a Qwen 2.5 model (1.5B, 3B or 7B) with [WebLLM](https://github.com/mlc-ai/web-llm). Short commands go to the built-in parser first; the model handles the rest. On graphics chips without 16-bit shader support it uses the 32-bit build automatically.
+
+**Basic commands:** `split at 5s`, `split every 3s`, `delete 0:10 to 0:15`, `trim to 30s`, `add title "Hello" at 2s for 3s`, `lower third "Jane Doe"`, `black and white`, `cinematic look`, `blur`, `slow motion`, `speed up 2x`, `reverse`, `fade in and out`, `crossfade transition between all clips`, `ken burns`, `volume 50%`, `mute`, `remove silences`, `add captions`, `detect scenes`, `remove background`, `make it vertical`, `go to 1:30`, `export mp4 at 720p`. Chain them with `;` or `then`.
+
+**API key mode** sends a summary of the timeline (clip names, timings and settings; never the media) to `api.anthropic.com` with your key, which is stored only in your browser. Server-side model fallbacks are enabled.
 
 ### AI tools (run locally, nothing uploaded)
 - **Auto captions:** Whisper (tiny, base, small, or English-only variants) through Transformers.js. It uses WebGPU when the browser has a GPU adapter and WebAssembly otherwise. Can also translate speech to English.
@@ -81,8 +104,9 @@ src/
   model/      types, immutable project store with undo/redo, editing operations, property and keyframe system
   engine/     WebGL2 compositor and shaders, text renderer, playback clock, Web Audio mixer, WebCodecs exporter, LUTs
   media/      import, probing, thumbnails, waveform peaks, audio decoding
-  ai/         command editing (Claude tool loop + offline parser), silence/scene/loudness/beat analysis, Whisper worker, MediaPipe segmentation
+  ai/         command editing (tool definitions, Claude API loop, Claude Desktop bridge, WebLLM, offline parser), silence/scene/loudness/beat analysis, Whisper worker, MediaPipe segmentation
   storage/    IndexedDB autosave and .webcut bundles
+mcp/          the Claude Desktop helper (MCP server), packed into public/webcut-claude.mcpb by `npm run build`
   ui/         timeline, viewer, inspector, panels, dialogs
 ```
 

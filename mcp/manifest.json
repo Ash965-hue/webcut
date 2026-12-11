@@ -1,0 +1,24 @@
+{
+  "manifest_version": "0.2",
+  "name": "webcut",
+  "display_name": "WebCut Video Editor",
+  "version": "1.0.0",
+  "description": "Edit videos in WebCut by chatting with Claude.",
+  "long_description": "Lets Claude edit the project open in WebCut (https://ash965-hue.github.io/webcut/) live: cut, trim, titles, effects, color looks, transitions, speed, audio, silence removal, captions, export and more. Open WebCut in Chrome or Edge, click the command box, then ⚙ and choose \"Claude Desktop\". The helper only talks to the WebCut page on this computer.",
+  "author": { "name": "WebCut" },
+  "homepage": "https://github.com/Ash965-hue/webcut",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {}
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "node": ">=18.0.0" }
+  },
+  "license": "MIT"
+}

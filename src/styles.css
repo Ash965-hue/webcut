@@ -264,3 +264,19 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--bg3); borde
 .cmd-item.info { color: var(--fg3); }
 .dots::after { content: '…'; animation: dots 1s steps(3) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
+.cmd-mode { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cmd-mode.desktop, .cmd-mode.local { background: var(--accentbg); color: var(--accent2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fg3); display: inline-block; flex: none; }
+.dot.connected { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.dot.connecting { background: var(--warn); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.cmd-settings .seg { display: flex; }
+.cmd-settings .seg button { flex: 1; padding: 5px 6px; font-size: 12px; color: var(--fg2); }
+.cmd-settings .seg button.on { color: #fff; }
+.cmd-guide { display: flex; flex-direction: column; gap: 7px; }
+.cmd-guide p { margin: 0; }
+.cmd-guide ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+.cmd-guide a { color: var(--accent2); }
+.cmd-guide select { background: var(--bg3); color: var(--fg); border: 1px solid var(--line2); border-radius: 6px; padding: 4px 6px; }
+.pbar { height: 6px; border-radius: 3px; background: var(--bg4); overflow: hidden; }
+.pbar b { display: block; height: 100%; background: var(--accent); transition: width .3s; }
